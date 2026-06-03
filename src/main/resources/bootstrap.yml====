@@ -1,0 +1,16 @@
+server:
+  port: 3005
+
+spring:
+  application:
+    name: transfer-mbapi
+  profiles:
+    active: uat
+  main:
+    allow-bean-definition-overriding: true
+  cloud:
+    config:
+      uri:
+        - http://config-mbapi:9296
+      username: mbapiuat
+      password: UATmbconf

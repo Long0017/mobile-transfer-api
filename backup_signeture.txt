@@ -1,0 +1,123 @@
+package com.jdb.mbapi.transtermbapi.util.lapnet;
+
+import com.fasterxml.jackson.core.JsonProcessingException;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.core.io.ClassPathResource;
+import org.springframework.stereotype.Service;
+import org.springframework.util.ResourceUtils;
+
+import javax.servlet.http.HttpServletRequest;
+import javax.xml.bind.DatatypeConverter;
+import java.io.File;
+import java.io.IOException;
+import java.io.InputStream;
+import java.nio.charset.Charset;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.nio.file.StandardCopyOption;
+import java.security.KeyFactory;
+import java.security.NoSuchAlgorithmException;
+import java.security.InvalidKeyException;
+import java.security.spec.InvalidKeySpecException;
+import java.security.PrivateKey;
+import java.security.Signature;
+import java.security.SignatureException;
+import java.security.spec.X509EncodedKeySpec;
+
+@Service
+public class SignatureUtil {
+
+    @Value("${certificate.param.jdbprivate}")
+    String jdbprivate; // "jdbprivate.key";
+
+    @Value("${certificate.param.lmpsCore}")
+    String lmpsCore; // "lmps-core.key";
+
+//    private static final String PRIVATE_KEY = "../jdbprivate.key";
+//    private static final String PUBLIC_KEY = "../lmps-core.key";
+    @Autowired
+    HttpServletRequest request;
+    @Autowired
+    ObjectMapper jsonMapper;
+
+    public boolean verify(String jsonReq) {
+        boolean check = false;
+        String LapnetHash = this.request.getHeader("X-LAPNET-Request-Signature");
+        try {
+
+//            Path temp = Files.createTempFile("pref", "lmps-core.key");
+//            Files.copy(getClass().getResourceAsStream("classpath:lmps-core.key"), temp, StandardCopyOption.REPLACE_EXISTING);
+//
+//            File file = temp.toFile();
+
+            File somethingFile = null;
+            ClassPathResource classPathResource = new ClassPathResource(lmpsCore);
+            InputStream inputStream = classPathResource.getInputStream();
+            somethingFile = File.createTempFile("lmps-core", "lmps-core.key");
+            java.nio.file.Files.copy(inputStream, somethingFile.toPath(), java.nio.file.StandardCopyOption.REPLACE_EXISTING);
+
+
+//            File file = ResourceUtils.getFile("classpath:lmps-core.key");
+
+            String key = new String(Files.readAllBytes(somethingFile.toPath()), Charset.defaultCharset());
+
+            String pubKey = key.replace("-----BEGIN PUBLIC KEY-----", "").replaceAll(System.lineSeparator(), "")
+                    .replace("-----END PUBLIC KEY-----", "");
+
+            X509EncodedKeySpec pubKeySpec = new X509EncodedKeySpec(DatatypeConverter.parseBase64Binary(pubKey));
+            KeyFactory keyFactory = KeyFactory.getInstance("RSA");
+            Signature sig = Signature.getInstance("SHA256withRSA");
+            sig.initVerify(keyFactory.generatePublic(pubKeySpec));
+            sig.update(jsonReq.getBytes("UTF-8"));
+            check = sig.verify(DatatypeConverter.parseHexBinary(LapnetHash));
+        } catch (Exception e) {
+            e.printStackTrace(System.err);
+        }
+
+        return check;
+    }
+
+    public String signedhash(String jsonReq) throws NoSuchAlgorithmException, InvalidKeyException, SignatureException,
+            InvalidKeySpecException, IOException {
+
+
+//        File somethingFile = null;
+//        ClassPathResource classPathResource = new ClassPathResource(jdbprivate);
+//        InputStream inputStream = classPathResource.getInputStream();
+//        somethingFile = File.createTempFile("jdbprivate", "jdbprivate.key");
+//        java.nio.file.Files.copy(inputStream, somethingFile.toPath(), java.nio.file.StandardCopyOption.REPLACE_EXISTING);
+//        inputStream.close();
+//        System.setProperty("javax.net.ssl.trustStore", somethingFile.getPath());
+
+
+
+
+        Path temp = Files.createTempFile("pref", "jdbprivate.key");
+        Files.copy(getClass().getResourceAsStream(jdbprivate), temp, StandardCopyOption.REPLACE_EXISTING);
+
+        File file = temp.toFile();
+
+        Signature signer = Signature.getInstance("SHA256withRSA");
+//        PrivateKey privateKey = Cryptography
+//                .loadPrivateKeyFromFile(ResourceUtils.getFile("classpath:jdbprivate.key").toPath().toString());
+
+        PrivateKey privateKey = Cryptography.loadPrivateKeyFromFile(file.getPath().toString());
+        signer.initSign(privateKey);
+        signer.update(jsonReq.getBytes());
+        String result = DatatypeConverter.printHexBinary(signer.sign());
+
+        return result;
+    }
+
+    public <T> T checkMapping(String body, Class<T> valueType) {
+        try {
+            return jsonMapper.readValue(body, valueType);
+        } catch (RuntimeException | JsonProcessingException e) {
+            System.err.println(e.getLocalizedMessage());
+            return null;
+        }
+    }
+
+}

@@ -1,0 +1,154 @@
+
+server:
+  port: 3005
+
+spring:
+  application:
+    name: transfer-mbapi
+  profiles:
+    active: uat
+  main:
+    allow-bean-definition-overriding: true
+  jmx:
+    enabled: true
+  jackson:
+    deserialization:
+      FAIL_ON_UNKNOWN_PROPERTIES: true
+
+  datasource:
+    #DEV
+    url: jdbc:oracle:thin:@xxx:1521/xxx
+    username: xxx
+    password: xxx
+    driverClassName: oracle.jdbc.driver.OracleDriver
+    type: com.zaxxer.hikari.HikariDataSource
+    hikari:
+      minimum-idle: 1
+      maximum-pool-size: 2
+      idle-timeout: 120000
+      connection-timeout: 300000
+      max-lifetime: 1800000
+      leak-detection-threshold: 300000
+      auto-commit: false
+      pool-name: TRANSFER-MBAPI
+
+
+
+
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health  #, metrics, prometheus
+  endpoint:
+    health:
+      show-details: ALWAYS
+  health:
+    livenessstate:
+      enabled: true
+    readinessstate:
+      enabled: true
+
+log:
+  debug: true
+
+security:
+  hash:
+    enable: false
+
+feign:
+  client:
+    config:
+      default:
+        connectTimeout: 600000
+        readTimeout: 600000
+        loggerLevel: basic
+
+microservice:
+  fee:
+    uri: http://172.21.25.122:8888/mbapi-uat/fee
+    #uri: http://172.21.57.89:8504
+  fcubs:
+    uri: http://172.21.25.122:8888/mbapi-uat/fc
+    #uri: http://172.21.57.89:8505
+  security:
+    uri: http://172.21.25.122:8888/mbapi-uat/security
+  logging:
+    uri: http://172.21.25.122:8888/mbapi-uat/log
+
+#------------ Lapnet API Service URL UAT ----------------
+#------------ production ip LMPS http://175.28.1.3:8055/
+lapnet:
+  params:
+    url: http://175.27.1.6:8055/
+    inquiry_service: inquiry
+    transfer_service: transfer
+    get_transfer_service: report/transaction
+
+certificate:
+  param:
+    jdbprivate: D:/CERT_2026/STAR.jdbbank.com.la_cert-2025/
+    jdbprivateName: jdbprivate.key
+
+
+### Flexcube paramiter
+flexcube:
+  params:
+    tfr:
+      body_prd: MBAP
+      chargecomp: FEE_TRANSFER_FROM_MOBILE
+    p2p:
+      body_prd: MBPP
+      chargecomp: FEE_TRANSFER_FROM_MOBILE
+    lapnet:
+      body_prd: LNOU
+      chargecomp: FEE_OUTGOING_LAPNET_TRANSFER
+      gl_no: 238880052
+      gl_ccy: LAK
+
+## Function code
+func_code: TRF
+
+
+cache:
+  redis:
+    database: 0
+    host: 172.21.25.76
+    port: 6379
+    password: xxxxx
+    expired: 5
+    connectionExpire: 30
+telegram:
+  chat_id: "@jdb_api_noti"
+  token: xxxxx
+
+eureka:
+
+  instance:
+    lease-renewal-interval-in-seconds: 5   # Heartbeat interval (default is 30s)
+    lease-expiration-duration-in-seconds: 5  # Time before instance is considered down (default is 90s)
+    prefer-ip-address: true
+    health-check-url-path: /actuator/health
+    status-page-url-path: /actuator/info
+  client:
+    register-with-eureka: true
+    fetch-registry: true
+    initial-instance-info-replication-interval-seconds: 2   # Faster initial registration
+    registry-fetch-interval-seconds: 5 # Faster updates from Eureka server
+    healthcheck:
+      enabled: true
+    service-url:
+      defaultZone: http://172.21.25.122:9999/eureka
+
+allowCurrency: LAK,THB,USD
+
+tdTopup:
+  uri: http://172.21.21.3:7201/FCUBSAccService/FCUBSAccService
+  SOURCE: EXTSYS
+  UBSCOMP: FCUBS
+  USERID: PNMB01
+  SERVICE: FCUBSAccService
+  OPERATION: CreateTDTopUp
+  accountClass: TDUP1Y,TDUP2Y,TDUP3Y
+  allowCurrency: LAK,THB,USD
